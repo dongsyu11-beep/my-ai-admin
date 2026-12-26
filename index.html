@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>獨立管理者監控後台</title>
+<style>
+body { font-family: sans-serif; max-width: 900px; margin: 30px auto; padding: 0 15px; background: #1e1e2f; color: #fff; }
+.card { background: #2a2a40; padding: 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+.hidden { display: none !important; }
+input { padding: 10px; border-radius: 6px; border: 1px solid #555; background: #1e1e2f; color: white; font-size: 16px; width: 85%; margin-bottom: 12px; }
+button { padding: 10px 18px; border: none; border-radius: 6px; background: #007bff; color: white; cursor: pointer; font-size: 15px; font-weight: bold; }
+button.del-btn { background: #dc3545; padding: 6px 12px; font-size: 13px; }
+.user-row { display: flex; justify-content: space-between; align-items: center; background: #343450; padding: 14px; border-radius: 8px; margin-top: 12px; flex-wrap: wrap; gap: 10px; }
+.info-text { color: #ccc; font-size: 13px; margin-top: 4px; }
+.hash-text { font-family: monospace; color: #888; font-size: 11px; word-break: break-all; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div id="admin-login" class="card" style="max-width: 360px; margin: 80px auto; text-align: center;">
+    <h2>🛡️ 獨立管理者後台</h2>
+    <p style="color: #aaa; font-size: 14px;">遠端監控：https://onrender.com</p>
+    <input type="password" id="admin-pwd" placeholder="請輸入管理員密碼" onkeypress="if(event.key==='Enter') loadUsers()"><br>
+    <button onclick="loadUsers()" style="width: 90%;">連線並進入後台</button>
+    <p id="admin-err" style="color: #ff6b6b; font-size: 14px; margin-top: 12px;"></p>
+</div>
+<div id="admin-panel" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="margin:0;">📊 帳戶監控與踢人系統 (<span id="user-count">0</span> 人)</h2>
+        <button onclick="loadUsers()">🔄 重新整理</button>
+    </div>
+    <div id="user-list" style="margin-top: 15px;"></div>
+</div>
+<script>
+const MAIN_SERVER_URL = "https://onrender.com";
+let savedAdminPwd = "";
+async function loadUsers() {
+    const pwdInput = document.getElementById("admin-pwd").value;
+    const errBox = document.getElementById("admin-err");
+    if (pwdInput) savedAdminPwd = pwdInput;
+    errBox.style.color = "#aaa";
+    errBox.innerText = "正在連線主站資料庫（若主站休眠中約需等待 40 秒）...";
+    try {
+        const res = await fetch(MAIN_SERVER_URL + "/api/admin/users", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ admin_password: savedAdminPwd })
+        });
+        const data = await res.json();
+        if (!res.ok) { errBox.style.color = "#ff6b6b"; errBox.innerText = data.detail || "管理員密碼錯誤"; return; }
+        errBox.innerText = "";
+        document.getElementById("admin-login").classList.add("hidden");
+        document.getElementById("admin-panel").classList.remove("hidden");
+        document.getElementById("user-count").innerText = data.users.length;
+        const list = document.getElementById("user-list");
+        list.innerHTML = "";
+        if (data.users.length === 0) { list.innerHTML = "<p style='color:#aaa; text-align:center;'>目前尚無任何註冊使用者</p>"; return; }
+        data.users.forEach(u => {
+            const row = document.createElement("div"); row.className = "user-row";
+            const leftDiv = document.createElement("div"); leftDiv.style.maxWidth = "75%";
+            leftDiv.innerHTML = "<div style='font-size:16px;'>👤 <strong>" + u.username + "</strong></div>" +
+                "<div class='info-text'>建立：" + (u.created_at || "-") + " ｜ 最後登入：" + (u.last_login || "-") + "</div>" +
+                "<div class='hash-text'>密碼雜湊：" + u.password_hash + "</div>";
+            const delBtn = document.createElement("button"); delBtn.className = "del-btn"; delBtn.innerText = "踢出並刪除";
+            delBtn.onclick = () => deleteUser(u.username);
+            row.appendChild(leftDiv); row.appendChild(delBtn); list.appendChild(row);
+        });
+    } catch (e) { errBox.style.color = "#ff6b6b"; errBox.innerText = "無法連線至主站，請確認主站是否已啟動。"; }
+}
+async function deleteUser(username) {
+    if (!confirm("確定要將「" + username + "」踢出並永久刪除帳號嗎？")) return;
+    const res = await fetch(MAIN_SERVER_URL + "/api/admin/delete", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ admin_password: savedAdminPwd, target_username: username })
+    });
+    if (res.ok) loadUsers(); else alert("操作失敗，請重試");
+}
+</script>
+</body>
+</html>
