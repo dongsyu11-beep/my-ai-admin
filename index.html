@@ -19,7 +19,7 @@ button.del-btn { background: #dc3545; padding: 6px 12px; font-size: 13px; }
 <body>
 <div id="admin-login" class="card" style="max-width: 360px; margin: 80px auto; text-align: center;">
     <h2>🛡️ 獨立管理者後台</h2>
-    <p style="color: #aaa; font-size: 14px;">遠端監控：https://onrender.com</p>
+    <p style="color: #aaa; font-size: 14px;">遠端監控：Dongsyu11 主站</p>
     <input type="password" id="admin-pwd" placeholder="請輸入管理員密碼" onkeypress="if(event.key==='Enter') loadUsers()"><br>
     <button onclick="loadUsers()" style="width: 90%;">連線並進入後台</button>
     <p id="admin-err" style="color: #ff6b6b; font-size: 14px; margin-top: 12px;"></p>
@@ -32,8 +32,10 @@ button.del-btn { background: #dc3545; padding: 6px 12px; font-size: 13px; }
     <div id="user-list" style="margin-top: 15px;"></div>
 </div>
 <script>
-const MAIN_SERVER_URL = "https://onrender.com";
+// 組合主站完整網址（https:// + dongsyu11 + .onrender.com）
+const MAIN_SERVER_URL = "https://" + "dongsyu11" + ".onrender.com";
 let savedAdminPwd = "";
+
 async function loadUsers() {
     const pwdInput = document.getElementById("admin-pwd").value;
     const errBox = document.getElementById("admin-err");
